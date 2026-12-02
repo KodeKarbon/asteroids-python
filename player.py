@@ -1,14 +1,15 @@
 from circleshape import CircleShape
 from constants import *
-from player import *
 import pygame
 from shot import *
+from bomb import *
 
 class Player(CircleShape):
     def __init__(self, x, y):
         super().__init__(x, y, PLAYER_RADIUS)
         self.rotation = 0
         self.shoot_timer = 0
+        self.bomb_cooldown = 0
 
     # in the Player class
     def triangle(self) -> list[pygame.Vector2]:
@@ -28,6 +29,7 @@ class Player(CircleShape):
     def update(self, dt: float) -> None:
         keys = pygame.key.get_pressed()
         self.shoot_timer -= dt
+        self.bomb_cooldown -= dt
 
         if keys[pygame.K_a]:
             self.rotate(-dt)
@@ -39,6 +41,10 @@ class Player(CircleShape):
             self.move(-dt)
         if keys[pygame.K_SPACE]:
             self.shoot()
+        if keys[pygame.K_b]:
+            if self.bomb_cooldown <= 0:
+                Bomb(self.position.x, self.position.y)
+                self.bomb_cooldown = 2.0
 
     def move(self, dt):
         unit_vector = pygame.Vector2(0, 1)
