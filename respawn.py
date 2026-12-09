@@ -6,6 +6,7 @@ def respawn_player(player, asteroids):
     player.position = pygame.Vector2(CENTER)
     player.velocity = pygame.Vector2(0, 0)
     player.rotation = 0
+    player.invulnerable_timer = 2.5
 
     for asteroid in asteroids:
         if asteroid.position.distance_to(CENTER) < SAFE_RADIUS:

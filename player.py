@@ -10,6 +10,7 @@ class Player(CircleShape):
         self.rotation = 0
         self.shoot_timer = 0
         self.bomb_cooldown = 0
+        self.invulnerable_timer = 0
 
     # in the Player class
     def triangle(self) -> list[pygame.Vector2]:
@@ -21,6 +22,10 @@ class Player(CircleShape):
         return [a, b, c]
 
     def draw(self, screen:pygame.Surface) -> None:
+        if self.invulnerable_timer > 0:
+            if int(self.invulnerable_timer * 10) % 2 == 0:
+                return
+
         pygame.draw.polygon(screen, "white", self.triangle(), LINE_WIDTH)
 
     def rotate(self, dt):
@@ -30,6 +35,9 @@ class Player(CircleShape):
         keys = pygame.key.get_pressed()
         self.shoot_timer -= dt
         self.bomb_cooldown -= dt
+
+        if self.invulnerable_timer > 0:
+            self.invulnerable_timer -= dt
 
         if keys[pygame.K_a]:
             self.rotate(-dt)

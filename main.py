@@ -11,6 +11,8 @@ from asteroid import *
 from bomb import *
 from particle import *
 from respawn import respawn_player
+from starfield import Starfield
+from ui import draw_lives
 
 def main():
     print(f"Starting Asteroids with pygame version: {pygame.version.ver}")
@@ -24,6 +26,7 @@ def main():
     font = pygame.font.Font(None, 36)
     score = 0
     lives = 3
+    starfield = Starfield(count = 120, image_path = "background.png")
 
     updatable = pygame.sprite.Group()
     drawable = pygame.sprite.Group()
@@ -48,9 +51,13 @@ def main():
                 return
 
         updatable.update(dt)
+        starfield.update(dt)
         for asteroid in asteroids:
             if asteroid.collides_with(player):
                 log_event("player_hit")
+                if player.invulnerable_timer > 0:
+                    continue
+                Particle.create_explosion(player.position, count = 25)
                 lives -= 1
                 if lives > 0:
                     respawn_player(player, asteroids)
@@ -68,9 +75,12 @@ def main():
                     asteroid.split()
                     shot.kill()
 
-        screen.fill("black")
+        starfield.draw(screen)
         score_surface = font.render(f"Score: {score}", True, (255, 255, 255))
         screen.blit(score_surface, (10, 10))
+
+        draw_lives(screen, font, lives)
+
         for ship in drawable:
             ship.draw(screen)
         pygame.display.flip()
