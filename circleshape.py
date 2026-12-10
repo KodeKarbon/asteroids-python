@@ -1,5 +1,5 @@
 import pygame
-
+from constants import SCREEN_WIDTH, SCREEN_HEIGHT
 
 # Base class for game objects
 class CircleShape(pygame.sprite.Sprite):
@@ -29,3 +29,15 @@ class CircleShape(pygame.sprite.Sprite):
             return True
         else:
             return False
+
+    def wrap_position(self):
+        #screen wrapping with smooth buffer
+        if self.position.x > SCREEN_WIDTH + self.radius:
+            self.position.x = -self.radius
+        elif self.position.x < -self.radius:
+            self.position.x = SCREEN_WIDTH + self.radius
+
+        if self.position.y > SCREEN_HEIGHT + self.radius:
+            self.position.y = -self.radius
+        elif self.position.y < -self.radius:
+            self.position.y = SCREEN_HEIGHT + self.radius

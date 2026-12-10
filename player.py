@@ -3,6 +3,7 @@ from constants import *
 import pygame
 from shot import *
 from bomb import *
+from particle import *
 
 class Player(CircleShape):
     def __init__(self, x, y):
@@ -11,6 +12,8 @@ class Player(CircleShape):
         self.shoot_timer = 0
         self.bomb_cooldown = 0
         self.invulnerable_timer = 0
+        self.velocity = pygame.Vector2(0, 0)
+        self.boost_cooldown_timer = 0
 
     # in the Player class
     def triangle(self) -> list[pygame.Vector2]:
@@ -32,27 +35,51 @@ class Player(CircleShape):
         self.rotation += (PLAYER_TURN_SPEED * dt)
 
     def update(self, dt: float) -> None:
-        keys = pygame.key.get_pressed()
         self.shoot_timer -= dt
         self.bomb_cooldown -= dt
-
+        if self.boost_cooldown_timer > 0:
+            self.boost_cooldown_timer -= dt
         if self.invulnerable_timer > 0:
             self.invulnerable_timer -= dt
 
-        if keys[pygame.K_a]:
+        keys = pygame.key.get_pressed()
+        mouse_buttons = pygame.mouse.get_pressed()
+
+        if keys[pygame.K_q]:
             self.rotate(-dt)
-        if keys[pygame.K_d]:
+        if keys[pygame.K_e]:
             self.rotate(dt)
+
+        forward = pygame.Vector2(0, 1).rotate(self.rotation)
+        right = forward.rotate(90)
+
         if keys[pygame.K_w]:
-            self.move(dt)
+            self.velocity += forward * PLAYER_ACCELERATION * dt
         if keys[pygame.K_s]:
-            self.move(-dt)
+            self.velocity -= forward * PLAYER_ACCELERATION * dt
+        if keys[pygame.K_d]:
+            self.velocity += right * PLAYER_ACCELERATION * dt
+        if keys[pygame.K_a]:
+            self.velocity -= right * PLAYER_ACCELERATION * dt
+
         if keys[pygame.K_SPACE]:
+            if self.boost_cooldown_timer <= 0:
+                self.boost(forward)
+
+        if mouse_buttons[0]:
             self.shoot()
+
         if keys[pygame.K_b]:
             if self.bomb_cooldown <= 0:
                 Bomb(self.position.x, self.position.y)
                 self.bomb_cooldown = 2.0
+
+        self.velocity *= (PLAYER_FRICTION ** (dt * 60))
+        if self.velocity.length() > PLAYER_MAX_SPEED and self.boost_cooldown_timer < (BOOST_COOLDOWN - 0.2):
+            self.velocity.scale_to_length(PLAYER_MAX_SPEED)
+
+        self.position += self.velocity * dt
+        self.wrap_position()
 
     def move(self, dt):
         unit_vector = pygame.Vector2(0, 1)
@@ -68,3 +95,8 @@ class Player(CircleShape):
         shot = Shot(self.position.x, self.position.y)
         shot.velocity = pygame.Vector2(0, 1).rotate(self.rotation) * PLAYER_SHOOT_SPEED
 
+    def boost(self, forward):
+        self.boost_cooldown_timer = BOOST_COOLDOWN
+        self.velocity += forward * BOOST_SPEED
+        thruster_pos = self.position - (forward * self.radius)
+        Particle.create_explosion(thruster_pos, count = 10)
