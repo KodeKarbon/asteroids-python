@@ -45,26 +45,36 @@ class Player(CircleShape):
         keys = pygame.key.get_pressed()
         mouse_buttons = pygame.mouse.get_pressed()
 
-        if keys[pygame.K_q]:
-            self.rotate(-dt)
-        if keys[pygame.K_e]:
-            self.rotate(dt)
+        #replaced q and e rotation with mouse looking
+        #if keys[pygame.K_q]:
+        #    self.rotate(-dt)
+        #if keys[pygame.K_e]:
+        #    self.rotate(dt)
+
+        mouse_pos = pygame.mouse.get_pos()
+        direction_to_mouse = pygame.Vector2(mouse_pos) - self.position
+
+        if direction_to_mouse.length() > 0:
+            self.rotation = pygame.Vector2(0, 1).angle_to(direction_to_mouse)
 
         forward = pygame.Vector2(0, 1).rotate(self.rotation)
         right = forward.rotate(90)
+        input_vector = pygame.Vector2(0, 0)
+
 
         if keys[pygame.K_w]:
-            self.velocity += forward * PLAYER_ACCELERATION * dt
+            input_vector.y -= 1
         if keys[pygame.K_s]:
-            self.velocity -= forward * PLAYER_ACCELERATION * dt
-        if keys[pygame.K_d]:
-            self.velocity += right * PLAYER_ACCELERATION * dt
+            input_vector.y += 1
         if keys[pygame.K_a]:
-            self.velocity -= right * PLAYER_ACCELERATION * dt
+            input_vector.x -= 1
+        if keys[pygame.K_d]:
+            input_vector.x += 1
 
         if keys[pygame.K_SPACE]:
             if self.boost_cooldown_timer <= 0:
-                self.boost(forward)
+                boost_dir = input_vector if input_vector.length() > 0 else forward
+                self.boost(boost_dir)
 
         if mouse_buttons[0]:
             self.shoot()
@@ -77,6 +87,10 @@ class Player(CircleShape):
         self.velocity *= (PLAYER_FRICTION ** (dt * 60))
         if self.velocity.length() > PLAYER_MAX_SPEED and self.boost_cooldown_timer < (BOOST_COOLDOWN - 0.2):
             self.velocity.scale_to_length(PLAYER_MAX_SPEED)
+
+        if input_vector.length() > 0:
+            input_vector = input_vector.normalize()
+            self.velocity += input_vector * PLAYER_ACCELERATION * dt
 
         self.position += self.velocity * dt
         self.wrap_position()
@@ -97,6 +111,6 @@ class Player(CircleShape):
 
     def boost(self, forward):
         self.boost_cooldown_timer = BOOST_COOLDOWN
-        self.velocity += forward * BOOST_SPEED
-        thruster_pos = self.position - (forward * self.radius)
+        self.velocity += direction * BOOST_SPEED
+        thruster_pos = self.position - (direction * self.radius)
         Particle.create_explosion(thruster_pos, count = 10)
