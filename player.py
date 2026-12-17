@@ -4,6 +4,7 @@ import pygame
 from shot import *
 from bomb import *
 from particle import *
+from collision import triangle_collides_with_circle
 
 class Player(CircleShape):
     def __init__(self, x, y):
@@ -14,6 +15,10 @@ class Player(CircleShape):
         self.invulnerable_timer = 0
         self.velocity = pygame.Vector2(0, 0)
         self.boost_cooldown_timer = 0
+        self.unlocked_weapons = ["standard"] #starts with standard weapon
+        self.current_weapon_index = 0
+        self.has_shield = False
+        self.bombs_remaining = 3
 
     # in the Player class
     def triangle(self) -> list[pygame.Vector2]:
@@ -28,6 +33,9 @@ class Player(CircleShape):
         if self.invulnerable_timer > 0:
             if int(self.invulnerable_timer * 10) % 2 == 0:
                 return
+
+        if self.has_shield:
+            pygame.draw.circle(screen, (0, 255, 200), self.position, self.radius + 6, 2)
 
         pygame.draw.polygon(screen, "white", self.triangle(), LINE_WIDTH)
 
@@ -76,12 +84,20 @@ class Player(CircleShape):
                 boost_dir = input_vector if input_vector.length() > 0 else forward
                 self.boost(boost_dir)
 
+        if keys[pygame.K_x]:
+            if not self.x_key_pressed:
+                self.cycle_weapon()
+                self.x_key_pressed = True
+        else:
+            self.x_key_pressed = False
+
         if mouse_buttons[0]:
             self.shoot()
 
         if keys[pygame.K_b]:
-            if self.bomb_cooldown <= 0:
+            if self.bomb_cooldown <= 0 and self.bombs_remaining > 0:
                 Bomb(self.position.x, self.position.y)
+                self.bombs_remaining -= 1
                 self.bomb_cooldown = 2.0
 
         self.velocity *= (PLAYER_FRICTION ** (dt * 60))
@@ -104,13 +120,50 @@ class Player(CircleShape):
     def shoot(self):
         if self.shoot_timer > 0:
             return
-        else:
-            self.shoot_timer = PLAYER_SHOOT_COOLDOWN_SECONDS
+
+        weapon = self.get_current_weapon()
+
+        if weapon == "standard":
+            self.shoot_timer = 0.3
+            self.fire_shot(self.rotation)
+
+        elif weapon == "rapid":
+            self.shoot_timer = 0.1
+            spread = random.uniform(-4, 4)
+            self.fire_shot(self.rotation + spread)
+
+        elif weapon == "shotgun":
+            self.shoot_timer = 0.6
+            for offset in [-20, -10, 0, 10, 20]:
+                self.fire_shot(self.rotation + offset)
+
         shot = Shot(self.position.x, self.position.y)
         shot.velocity = pygame.Vector2(0, 1).rotate(self.rotation) * PLAYER_SHOOT_SPEED
 
-    def boost(self, forward):
+    def boost(self, direction):
         self.boost_cooldown_timer = BOOST_COOLDOWN
         self.velocity += direction * BOOST_SPEED
         thruster_pos = self.position - (direction * self.radius)
         Particle.create_explosion(thruster_pos, count = 10)
+
+    def cycle_weapon(self):
+        if len(self.unlocked_weapons) > 1:
+            self.current_weapon_index = (self.current_weapon_index + 1) % len(self.unlocked_weapons)
+            print(f"Switched to: {self.get_current_weapon()}")
+
+    def get_current_weapon(self):
+        return self.unlocked_weapons[self.current_weapon_index]
+
+    def fire_shot(self, angle):
+        shot = Shot(self.position.x, self.position.y)
+        shot.velocity = pygame.Vector2(0, 1).rotate(angle) * PLAYER_SHOOT_SPEED
+
+    def collides_with_asteroid(self, asteroid):
+        if self.position.distance_to(asteroid.position) > (self.radius + asteroid.radius):
+            return False
+
+        return triangle_collides_with_circle(
+            self.triangle(),
+            asteroid.position,
+            asteroid.radius
+        )
